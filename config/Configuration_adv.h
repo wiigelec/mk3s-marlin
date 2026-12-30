@@ -750,7 +750,7 @@
  * NOTE: Only works with fans up to 7000 RPM.
  */
 //#define FOURWIRES_FANS      // Needed with AUTO_FAN when 4-wire PWM fans are installed
-//#define E0_FAN_TACHO_PIN -1
+#define E0_FAN_TACHO_PIN 79
 //#define E0_FAN_TACHO_PULLUP
 //#define E0_FAN_TACHO_PULLDOWN
 //#define E1_FAN_TACHO_PIN -1

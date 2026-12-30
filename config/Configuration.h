@@ -68,6 +68,7 @@
 
 // Disable this for FAN0_PIN 8 and FAN1_PIN 6
 #define MK3_FAN_PINS
+#define NO_MK3_FAN_PINS_WARNING
 
 // Is printer equipped with a 3.5:1 gearbox on the extruder?
 //#define GEARBOX_BEAR
@@ -79,7 +80,7 @@
 //#define TALLBEAR
 
 // SuperPINDA present?
-//#define SUPERPINDA
+#define SUPERPINDA
 
 // @section machine
 
@@ -625,7 +626,7 @@
  *   998 : Dummy Table that ALWAYS reads 25°C or the temperature defined below.
  *   999 : Dummy Table that ALWAYS reads 100°C or the temperature defined below.
  */
-#define TEMP_SENSOR_0 1
+#define TEMP_SENSOR_0 5
 #define TEMP_SENSOR_1 0
 #define TEMP_SENSOR_2 0
 #define TEMP_SENSOR_3 0
@@ -721,7 +722,7 @@
 // Above this temperature the heater will be switched off.
 // This can protect components from overheating, but NOT from shorts and failures.
 // (Use MINTEMP for thermistor short/failure protection.)
-#define HEATER_0_MAXTEMP 305
+#define HEATER_0_MAXTEMP 300
 #define HEATER_1_MAXTEMP 275
 #define HEATER_2_MAXTEMP 275
 #define HEATER_3_MAXTEMP 275
@@ -776,9 +777,9 @@
     #define DEFAULT_KD_LIST { 114.00, 114.00 }
   #else
     // Original Prusa i3 MK3/S
-    #define DEFAULT_KP  16.13
-    #define DEFAULT_KI   1.1625
-    #define DEFAULT_KD  56.23
+    #define DEFAULT_KP  21.68
+    #define DEFAULT_KI   2.36
+    #define DEFAULT_KD  49.75
   #endif
 #else
   #define BANG_MAX 255    // Limit hotend current while in bang-bang mode; 255=full current
@@ -2041,7 +2042,7 @@
 // Travel limits (linear=mm, rotational=°) after homing, corresponding to endstop positions.
 #define X_MIN_POS 0
 #define Y_MIN_POS -4
-#define Z_MIN_POS 0.15
+#define Z_MIN_POS 0.0
 #define X_MAX_POS 255
 #define Y_MAX_POS 212.5
 #if ENABLED(TALLBEAR)
@@ -2528,7 +2529,7 @@
 //#define PRECISE_Z_HOMING
 
 // Homing speeds (linear=mm/min, rotational=°/min)
-#define HOMING_FEEDRATE_MM_M { (50*60), (50*60), (13*60) }
+#define HOMING_FEEDRATE_MM_M { (50*60), (50*60), (12*60) }
 
 // Edit homing feedrates with M210 and MarlinUI menu items
 #define EDITABLE_HOMING_FEEDRATE
