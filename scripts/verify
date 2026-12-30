@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+SOURCE="$ROOT/upstream/Marlin"
+WORKSPACE="$ROOT/build/Marlin"
+
+echo "Verifying upstream source integrity..."
+
+diff -qr \
+    --exclude='.git' \
+    --exclude='.pio' \
+    --exclude='Configuration.h' \
+    --exclude='Configuration_adv.h' \
+    "$SOURCE" "$WORKSPACE"
+
+echo "Verifying configuration headers..."
+
+cmp "$ROOT/config/Configuration.h" \
+    "$WORKSPACE/Marlin/Configuration.h"
+
+cmp "$ROOT/config/Configuration_adv.h" \
+    "$WORKSPACE/Marlin/Configuration_adv.h"
+
+echo "Verifying firmware artifact..."
+
+test -s "$WORKSPACE/.pio/build/rambo/firmware.hex"
+
+echo "Verification passed."

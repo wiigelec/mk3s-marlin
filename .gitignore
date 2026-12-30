@@ -1,0 +1,17 @@
+# Python environment
+/.venv/
+__pycache__/
+
+# Generated build files
+/build/
+/dist/
+.pio/
+
+# Editor files
+.vscode/
+*.swp
+*~
+
+# Operating system files
+.DS_Store
+Thumbs.db

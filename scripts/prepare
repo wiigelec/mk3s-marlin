@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+SOURCE="$ROOT/upstream/Marlin"
+WORKSPACE="$ROOT/build/Marlin"
+
+echo "Verifying upstream dependencies..."
+
+git -C "$ROOT" submodule update --init --recursive
+
+for repo in Marlin Configurations; do
+    if [[ -n "$(git -C "$ROOT/upstream/$repo" status --porcelain)" ]]; then
+        echo "ERROR: Upstream $repo is modified."
+        exit 1
+    fi
+done
+
+echo "Preparing build workspace..."
+
+mkdir -p "$WORKSPACE"
+
+rsync -a --delete \
+    --exclude='.git' \
+    --exclude='.pio' \
+    "$SOURCE/" "$WORKSPACE/"
+
+echo "Applying configuration..."
+
+cp "$ROOT/config/Configuration.h" \
+    "$WORKSPACE/Marlin/Configuration.h"
+
+cp "$ROOT/config/Configuration_adv.h" \
+    "$WORKSPACE/Marlin/Configuration_adv.h"
+
+echo "Workspace ready: $WORKSPACE"

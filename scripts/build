@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+WORKSPACE="$ROOT/build/Marlin"
+PIO="$ROOT/.venv/bin/pio"
+
+if [[ ! -x "$PIO" ]]; then
+    echo "ERROR: PlatformIO environment not found."
+    exit 1
+fi
+
+"$ROOT/scripts/prepare"
+
+echo "Building MK3S+ firmware..."
+
+"$PIO" run \
+    --project-dir "$WORKSPACE" \
+    --environment rambo \
+    2>&1 | tee "$ROOT/build/build.log"
+
+echo "Build complete."
+echo "$WORKSPACE/.pio/build/rambo/firmware.hex"
