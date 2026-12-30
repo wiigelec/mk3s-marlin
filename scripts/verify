@@ -11,6 +11,7 @@ echo "Verifying upstream source integrity..."
 diff -qr \
     --exclude='.git' \
     --exclude='.pio' \
+    --exclude='__pycache__' \
     --exclude='Configuration.h' \
     --exclude='Configuration_adv.h' \
     "$SOURCE" "$WORKSPACE"
