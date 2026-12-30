@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+WORKSPACE="$ROOT/build/Marlin"
+BUILD_ID="${1:?Usage: scripts/package build-ID}"
+
+cd "$ROOT"
+
+if [[ ! "$BUILD_ID" =~ ^build-[0-9]+[a-z]?$ ]]; then
+    echo "ERROR: Invalid build ID."
+    exit 1
+fi
+
+if [[ -n "$(git status --porcelain)" ]]; then
+    echo "ERROR: Working tree is not clean."
+    exit 1
+fi
+
+if [[ "$(git rev-parse "$BUILD_ID^{commit}")" != \
+      "$(git rev-parse HEAD)" ]]; then
+    echo "ERROR: Build tag does not match HEAD."
+    exit 1
+fi
+
+"$ROOT/scripts/verify"
+
+DEST="$ROOT/dist/$BUILD_ID"
+
+if [[ -e "$DEST" ]]; then
+    echo "ERROR: Package already exists: $DEST"
+    exit 1
+fi
+
+mkdir -p "$DEST"
+
+cp "$WORKSPACE/.pio/build/rambo/firmware."{hex,elf} "$DEST/"
+cp config/Configuration*.h "$DEST/"
+cp build/build.log "$DEST/"
+
+git rev-parse HEAD > "$DEST/project.commit"
+git submodule status > "$DEST/upstream.commits"
+
+git diff build-000 HEAD -- config/ \
+    > "$DEST/configuration.diff"
+
+"$ROOT/.venv/bin/python" --version \
+    > "$DEST/toolchain.txt"
+
+"$ROOT/.venv/bin/pio" --version \
+    >> "$DEST/toolchain.txt"
+
+"$ROOT/.venv/bin/pio" pkg list \
+    -d "$WORKSPACE" -e rambo \
+    >> "$DEST/toolchain.txt"
+
+grep -E 'RAM:|Flash:|SUCCESS|FAILED' \
+    build/build.log > "$DEST/memory.txt"
+
+grep 'warning:' build/build.log \
+    > "$DEST/warnings.txt" || true
+
+(
+    cd "$DEST"
+    sha256sum firmware.hex firmware.elf > SHA256SUMS
+    sha256sum -c SHA256SUMS
+)
+
+echo "Package complete: $DEST"
