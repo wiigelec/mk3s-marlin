@@ -3,17 +3,13 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WORKSPACE="$ROOT/build/Marlin"
+METADATA="$ROOT/build/metadata"
 BUILD_ID="${1:?Usage: scripts/package build-ID}"
 
 cd "$ROOT"
 
 if [[ ! "$BUILD_ID" =~ ^build-[0-9]+[a-z]?$ ]]; then
     echo "ERROR: Invalid build ID."
-    exit 1
-fi
-
-if [[ -n "$(git status --porcelain)" ]]; then
-    echo "ERROR: Working tree is not clean."
     exit 1
 fi
 
@@ -38,21 +34,10 @@ cp "$WORKSPACE/.pio/build/rambo/firmware."{hex,elf} "$DEST/"
 cp config/Configuration*.h "$DEST/"
 cp build/build.log "$DEST/"
 
-git rev-parse HEAD > "$DEST/project.commit"
-git submodule status > "$DEST/upstream.commits"
+cp "$METADATA/"* "$DEST/"
 
 git diff build-000 HEAD -- config/ \
     > "$DEST/configuration.diff"
-
-"$ROOT/.venv/bin/python" --version \
-    > "$DEST/toolchain.txt"
-
-"$ROOT/.venv/bin/pio" --version \
-    >> "$DEST/toolchain.txt"
-
-"$ROOT/.venv/bin/pio" pkg list \
-    -d "$WORKSPACE" -e rambo \
-    >> "$DEST/toolchain.txt"
 
 grep -E 'RAM:|Flash:|SUCCESS|FAILED' \
     build/build.log > "$DEST/memory.txt"
@@ -62,7 +47,26 @@ grep 'warning:' build/build.log \
 
 (
     cd "$DEST"
-    sha256sum firmware.hex firmware.elf > SHA256SUMS
+
+    sha256sum -c firmware.sha256
+
+    sha256sum \
+        firmware.hex \
+        firmware.elf \
+        Configuration.h \
+        Configuration_adv.h \
+        build.log \
+        project.commit \
+        upstream.commits \
+        source-date-epoch \
+        configuration.sha256 \
+        configuration.diff \
+        firmware.sha256 \
+        toolchain.txt \
+        memory.txt \
+        warnings.txt \
+        > SHA256SUMS
+
     sha256sum -c SHA256SUMS
 )
 

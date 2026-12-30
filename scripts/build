@@ -1,24 +1,94 @@
 #!/usr/bin/env bash
-
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WORKSPACE="$ROOT/build/Marlin"
 PIO="$ROOT/.venv/bin/pio"
+METADATA="$ROOT/build/metadata"
+ARTIFACTS="$WORKSPACE/.pio/build/rambo"
+
+cd "$ROOT"
 
 if [[ ! -x "$PIO" ]]; then
-    echo "ERROR: PlatformIO environment not found."
+    echo "ERROR: PlatformIO not installed."
     exit 1
 fi
 
+if [[ -n "$(git status --porcelain)" ]]; then
+    echo "ERROR: Working tree is not clean."
+    exit 1
+fi
+
+REVISION="$(git rev-parse HEAD)"
+
+export SOURCE_DATE_EPOCH="$(git show -s --format=%ct HEAD)"
+export TZ=UTC
+
+mkdir -p "$ROOT/build"
+
+PREVIOUS_REVISION=""
+
+if [[ -f "$METADATA/project.commit" ]]; then
+    PREVIOUS_REVISION="$(cat "$METADATA/project.commit")"
+fi
+
+# Invalidate previous build provenance before compiling.
+rm -rf "$METADATA"
+
 "$ROOT/scripts/prepare"
 
+if [[ "$PREVIOUS_REVISION" != "$REVISION" ]]; then
+    echo "Source revision changed; invalidating build cache..."
+    rm -rf "$WORKSPACE/.pio/build"
+fi
+
 echo "Building MK3S+ firmware..."
+echo "Source revision: $REVISION"
+echo "Source date epoch: $SOURCE_DATE_EPOCH"
+echo "Build timestamp: $(date -u -d "@$SOURCE_DATE_EPOCH")"
 
 "$PIO" run \
     --project-dir "$WORKSPACE" \
     --environment rambo \
     2>&1 | tee "$ROOT/build/build.log"
 
+test -s "$ARTIFACTS/firmware.hex"
+test -s "$ARTIFACTS/firmware.elf"
+
+if [[ "$(git rev-parse HEAD)" != "$REVISION" ]] ||
+   [[ -n "$(git status --porcelain)" ]]; then
+    echo "ERROR: Source changed during compilation."
+    exit 1
+fi
+
+mkdir -p "$METADATA"
+
+printf '%s\n' "$REVISION" > "$METADATA/project.commit"
+
+printf '%s\n' "$SOURCE_DATE_EPOCH" \
+    > "$METADATA/source-date-epoch"
+
+git submodule status > "$METADATA/upstream.commits"
+
+(
+    cd "$ROOT"
+    sha256sum config/Configuration*.h \
+        > "$METADATA/configuration.sha256"
+)
+
+(
+    cd "$ARTIFACTS"
+    sha256sum firmware.hex firmware.elf \
+        > "$METADATA/firmware.sha256"
+)
+
+"$ROOT/.venv/bin/python" --version \
+    > "$METADATA/toolchain.txt"
+
+"$PIO" --version >> "$METADATA/toolchain.txt"
+
+"$PIO" pkg list -d "$WORKSPACE" -e rambo \
+    >> "$METADATA/toolchain.txt"
+
 echo "Build complete."
-echo "$WORKSPACE/.pio/build/rambo/firmware.hex"
+echo "$ARTIFACTS/firmware.hex"

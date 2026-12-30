@@ -1,10 +1,27 @@
 #!/usr/bin/env bash
-
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SOURCE="$ROOT/upstream/Marlin"
 WORKSPACE="$ROOT/build/Marlin"
+METADATA="$ROOT/build/metadata"
+ARTIFACTS="$WORKSPACE/.pio/build/rambo"
+
+cd "$ROOT"
+
+echo "Verifying repository state..."
+
+if [[ -n "$(git status --porcelain)" ]]; then
+    echo "ERROR: Working tree is not clean."
+    exit 1
+fi
+
+for repo in upstream/Marlin upstream/Configurations; do
+    if [[ -n "$(git -C "$repo" status --porcelain)" ]]; then
+        echo "ERROR: Modified upstream repository: $repo"
+        exit 1
+    fi
+done
 
 echo "Verifying upstream source integrity..."
 
@@ -18,14 +35,36 @@ diff -qr \
 
 echo "Verifying configuration headers..."
 
-cmp "$ROOT/config/Configuration.h" \
+cmp config/Configuration.h \
     "$WORKSPACE/Marlin/Configuration.h"
 
-cmp "$ROOT/config/Configuration_adv.h" \
+cmp config/Configuration_adv.h \
     "$WORKSPACE/Marlin/Configuration_adv.h"
 
-echo "Verifying firmware artifact..."
+echo "Verifying build provenance..."
 
-test -s "$WORKSPACE/.pio/build/rambo/firmware.hex"
+test -s "$METADATA/project.commit"
+test -s "$METADATA/source-date-epoch"
+
+test "$(cat "$METADATA/project.commit")" \
+    = "$(git rev-parse HEAD)"
+
+test "$(cat "$METADATA/source-date-epoch")" \
+    = "$(git show -s --format=%ct HEAD)"
+
+git submodule status \
+    | cmp - "$METADATA/upstream.commits"
+
+sha256sum -c "$METADATA/configuration.sha256"
+
+echo "Verifying firmware artifacts..."
+
+test -s "$ARTIFACTS/firmware.hex"
+test -s "$ARTIFACTS/firmware.elf"
+
+(
+    cd "$ARTIFACTS"
+    sha256sum -c "$METADATA/firmware.sha256"
+)
 
 echo "Verification passed."
