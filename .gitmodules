@@ -1,0 +1,6 @@
+[submodule "upstream/Marlin"]
+	path = upstream/Marlin
+	url = https://github.com/MarlinFirmware/Marlin.git
+[submodule "upstream/Configurations"]
+	path = upstream/Configurations
+	url = https://github.com/MarlinFirmware/Configurations.git
